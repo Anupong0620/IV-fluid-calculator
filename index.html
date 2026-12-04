@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>คำนวณผสมน้ำเกลือ รพ. (50% Glucose 50 mL)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Sarabun & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f1f5f9; }
+        .num { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-sky-800 text-white shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-sky-200 text-xl">
+                    <i class="fa-solid fa-droplet"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold leading-tight">คำนวณผสมน้ำเกลือปรับความเข้มข้น</h1>
+                    <p class="text-xs text-sky-200">รองรับทั้ง <strong class="text-white">เพิ่มความเข้มข้น (50% Glucose)</strong> และ <strong class="text-white">เจือจางลดความเข้มข้น (0% Dextrose)</strong></p>
+                </div>
+            </div>
+            <button onclick="openSheetModal()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition shrink-0">
+                <i class="fa-solid fa-table-list"></i>
+                <span>รายการน้ำเกลือ รพ.</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-3xl w-full mx-auto px-4 py-5 space-y-5">
+
+        <!-- Step 1: เลือกน้ำเกลือ รพ. และเป้าหมาย -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+            
+            <!-- 1. เลือกน้ำเกลือที่มีใน รพ. -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="hospitalFluidSelect" class="text-sm font-bold text-slate-700 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-sky-100 text-sky-700 inline-flex items-center justify-center text-xs font-bold num">1</span>
+                        เลือกน้ำเกลือตั้งต้นที่มีใน รพ.
+                    </label>
+                    <button type="button" onclick="openSheetModal()" class="text-xs text-sky-600 hover:underline font-medium">
+                        + เพิ่ม/วางข้อมูลจาก Google Sheet
+                    </button>
+                </div>
+                <select id="hospitalFluidSelect" onchange="onFluidSelect()" 
+                    class="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-3 text-base font-bold text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none transition">
+                    <!-- Options populated by JS -->
+                </select>
+                <div id="selectedFluidMeta" class="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
+                    <!-- Metadata badges -->
+                </div>
+            </div>
+
+            <!-- 2. เลือกความเข้มข้นเป้าหมาย -->
+            <div class="pt-3 border-t border-slate-100">
+                <label class="text-sm font-bold text-slate-700 flex items-center gap-2 mb-2.5">
+                    <span class="w-6 h-6 rounded-full bg-sky-100 text-sky-700 inline-flex items-center justify-center text-xs font-bold num">2</span>
+                    เลือกความเข้มข้นน้ำตาล (% Dextrose) ที่ต้องการ
+                </label>
+
+                <!-- Quick Target Buttons -->
+                <div class="grid grid-cols-4 sm:grid-cols-6 gap-2 mb-3" id="targetButtons">
+                    <button type="button" onclick="setTarget(4)" data-val="4" class="target-btn py-2.5 rounded-xl border-2 font-bold text-sm num transition">4%</button>
+                    <button type="button" onclick="setTarget(7.5)" data-val="7.5" class="target-btn py-2.5 rounded-xl border-2 font-bold text-sm num transition">7.5%</button>
+                    <button type="button" onclick="setTarget(10)" data-val="10" class="target-btn py-2.5 rounded-xl border-2 font-bold text-sm num transition">10%</button>
+                    <button type="button" onclick="setTarget(12.5)" data-val="12.5" class="target-btn py-2.5 rounded-xl border-2 font-bold text-sm num transition">12.5%</button>
+                    <button type="button" onclick="setTarget(15)" data-val="15" class="target-btn py-2.5 rounded-xl border-2 font-bold text-sm num transition">15%</button>
+                    <div class="relative col-span-4 sm:col-span-1">
+                        <input type="number" id="customTargetInput" value="10" min="0.5" max="49" step="0.5" oninput="onCustomTargetInput()"
+                            class="num w-full h-full rounded-xl border-2 border-slate-200 px-2.5 py-2 text-center text-sm font-bold text-slate-800 focus:border-sky-500 focus:outline-none" placeholder="ระบุ%">
+                    </div>
+                </div>
+
+                <!-- ตัวเลือกสารเจือจาง (แสดงอัตโนมัติเมื่อเป้าหมาย < ความเข้มข้นตั้งต้น) -->
+                <div id="diluentSelectorBox" class="hidden mt-3 p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="diluentSelect" class="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-flask-vial text-indigo-600"></i>
+                            โหมดเจือจาง: เลือกสารน้ำที่ไม่มีน้ำตาล (0% Dextrose) ที่ใช้เติม
+                        </label>
+                        <span class="text-[11px] font-semibold text-indigo-600 bg-white px-2 py-0.5 rounded-md border border-indigo-200 shrink-0">ลดความเข้มข้น</span>
+                    </div>
+                    <select id="diluentSelect" onchange="calculate()" class="w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-indigo-500 focus:outline-none">
+                        <option value="auto">อัตโนมัติ (เลือกชนิดเกลือให้ตรงกับขวดตั้งต้น)</option>
+                        <option value="0.9% NSS|0.9">0.9% NSS (0% Dextrose, 0.9% NaCl)</option>
+                        <option value="0.45% NSS (N/2)|0.45">0.45% NSS / N/2 (0% Dextrose, 0.45% NaCl)</option>
+                        <option value="Sterile Water (SWI)|0">Sterile Water for Injection / SWI (0% Dextrose, 0% NaCl)</option>
+                    </select>
+                    <p id="diluentAutoWarning" class="hidden text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>
+                        <span id="diluentAutoWarningText"></span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- 3. เลือกวิธีผสม -->
+            <div class="pt-3 border-t border-slate-100">
+                <label class="text-sm font-bold text-slate-700 flex items-center gap-2 mb-2.5">
+                    <span class="w-6 h-6 rounded-full bg-sky-100 text-sky-700 inline-flex items-center justify-center text-xs font-bold num">3</span>
+                    เลือกวิธีการเตรียม
+                </label>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="setMethod('replace')" id="btnReplace"
+                        class="p-3 rounded-xl border-2 text-left transition">
+                        <div class="font-bold text-sm text-slate-800">วิธีที่ 1: ดูดออกก่อนเติม</div>
+                        <div class="text-xs text-slate-500 mt-0.5">ได้ปริมาตรรวมเท่าเดิมพอดีขวด</div>
+                    </button>
+                    <button type="button" onclick="setMethod('addon')" id="btnAddon"
+                        class="p-3 rounded-xl border-2 text-left transition">
+                        <div class="font-bold text-sm text-slate-800">วิธีที่ 2: เติมเลยไม่ดูดออก</div>
+                        <div class="text-xs text-slate-500 mt-0.5">ปริมาตรรวมในขวดจะเพิ่มขึ้น</div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Error Box -->
+        <div id="errorBox" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-200 p-4 text-rose-800 text-sm font-medium flex items-center gap-3">
+            <i class="fa-solid fa-circle-exclamation text-rose-600 text-lg shrink-0"></i>
+            <span id="errorText"></span>
+        </div>
+
+        <!-- Result Card -->
+        <section id="resultSection" class="bg-white rounded-2xl shadow-md border-2 border-sky-500/30 overflow-hidden">
+            <div class="bg-sky-900 text-white px-5 py-3 flex items-center justify-between">
+                <span class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-syringe text-teal-300"></i>
+                    วิธีเตรียมสารน้ำ (Preparation Steps)
+                </span>
+                <button onclick="copyResult()" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg font-medium transition">
+                    <i class="fa-regular fa-copy mr-1"></i> คัดลอก
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-6 space-y-5">
+                <!-- แจ้งเตือนความจุขวดเมื่อใช้วิธีเติมเลยไม่ดูดออกแล้วปริมาตรเพิ่มมาก -->
+                <div id="addonCapacityWarning" class="hidden rounded-xl border p-3 text-xs font-semibold flex items-start gap-2.5">
+                    <i class="fa-solid fa-triangle-exclamation text-sm mt-0.5 shrink-0"></i>
+                    <span id="addonCapacityWarningText"></span>
+                </div>
+
+                <!-- 3 กล่องสรุปตัวเลขหลัก -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <!-- Box 1: ดูดทิ้ง -->
+                    <div id="boxWithdraw" class="rounded-xl bg-rose-50 border border-rose-200 p-4 text-center transition">
+                        <div class="text-xs font-bold text-rose-700 mb-1">ขั้นที่ 1: ดูดน้ำเกลือทิ้ง</div>
+                        <div class="text-3xl font-extrabold text-rose-600 num"><span id="resWithdraw">111</span> <span class="text-base font-bold">mL</span></div>
+                        <div id="resWithdrawSub" class="text-[11px] text-rose-700/80 mt-1">ดูด 5%D-NSS ทิ้งก่อน</div>
+                    </div>
+
+                    <!-- Box 2: เติมสาร -->
+                    <div class="rounded-xl bg-teal-50 border border-teal-200 p-4 text-center">
+                        <div id="boxAddTitle" class="text-xs font-bold text-teal-800 mb-1">ขั้นที่ 2: เติม 50% Glucose</div>
+                        <div class="text-3xl font-extrabold text-teal-600 num"><span id="resAdd">111</span> <span class="text-base font-bold">mL</span></div>
+                        <div id="resVials" class="text-[11px] font-bold text-teal-800 mt-1 bg-teal-100/80 rounded-md py-0.5 px-1.5 inline-block">50% Glucose (50 mL) = 2 ขวด + ดูดเพิ่ม 11 mL</div>
+                    </div>
+
+                    <!-- Box 3: ปริมาตรสุทธิ -->
+                    <div class="rounded-xl bg-sky-50 border border-sky-200 p-4 text-center">
+                        <div class="text-xs font-bold text-sky-800 mb-1">ปริมาตรสุทธิในขวด</div>
+                        <div class="text-3xl font-extrabold text-sky-700 num"><span id="resFinalVol">1,000</span> <span class="text-base font-bold">mL</span></div>
+                        <div id="resFinalName" class="text-[11px] font-bold text-sky-800 mt-1">10% Glucose (NaCl สุทธิ 0.8%)</div>
+                    </div>
+                </div>
+
+                <!-- ภาพจำลองถุงสารน้ำ + ฉลากยา 3 บรรทัดข้างขวด -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                    <!-- ภาพจำลองสัดส่วนในถุงสารน้ำ (5 cols) -->
+                    <div class="md:col-span-5 flex flex-col items-center justify-between bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <span class="text-xs font-bold text-slate-500 mb-2">ภาพจำลองสัดส่วนในถุง/ขวด</span>
+                        <div class="relative w-36 h-52 flex items-center justify-center">
+                            <svg viewBox="0 0 180 260" class="w-full h-full drop-shadow-sm">
+                                <defs>
+                                    <clipPath id="bagInterior">
+                                        <rect x="28" y="34" width="124" height="184" rx="22" ry="22" />
+                                    </clipPath>
+                                    <pattern id="withdrawnPattern" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                                        <line x1="0" y1="0" x2="0" y2="8" stroke="#fda4af" stroke-width="2.5" />
+                                    </pattern>
+                                </defs>
+
+                                <!-- หูแขวนขวด -->
+                                <rect x="78" y="8" width="24" height="10" rx="5" fill="#cbd5e1" />
+                                <path d="M 55 26 Q 90 14 125 26" stroke="#94a3b8" stroke-width="3" fill="none" />
+
+                                <!-- ตัวขวด/ถุง -->
+                                <rect x="24" y="30" width="132" height="192" rx="26" ry="26" fill="#ffffff" stroke="#94a3b8" stroke-width="3" />
+
+                                <!-- ชั้นของเหลวด้านใน -->
+                                <g clip-path="url(#bagInterior)">
+                                    <rect x="28" y="34" width="124" height="184" fill="#f1f5f9" />
+                                    <!-- น้ำเกลือตั้งต้นที่เหลือ -->
+                                    <rect id="svgBaseFluid" x="28" y="60" width="124" height="158" fill="#bae6fd" style="transition: all 0.4s ease;" />
+                                    <!-- สารที่เติมเพิ่ม -->
+                                    <rect id="svgAddedFluid" x="28" y="34" width="124" height="26" fill="#14b8a6" style="transition: all 0.4s ease;" />
+                                </g>
+
+                                <!-- ขีดบอกระดับ -->
+                                <g stroke="#475569" stroke-width="1.2" opacity="0.5">
+                                    <line x1="132" y1="70" x2="146" y2="70" />
+                                    <line x1="138" y1="95" x2="146" y2="95" />
+                                    <line x1="132" y1="120" x2="146" y2="120" />
+                                    <line x1="138" y1="145" x2="146" y2="145" />
+                                    <line x1="132" y1="170" x2="146" y2="170" />
+                                    <line x1="138" y1="195" x2="146" y2="195" />
+                                </g>
+
+                                <!-- ฉลากกลางถุง -->
+                                <rect x="32" y="96" width="116" height="56" rx="8" fill="white" fill-opacity="0.92" stroke="#cbd5e1" stroke-width="1" />
+                                <text id="svgBagTitle" x="90" y="115" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a" class="num">10%D-NSS</text>
+                                <text id="svgBagVol" x="90" y="131" text-anchor="middle" font-size="11" font-weight="600" fill="#0284c7" class="num">1,000 mL</text>
+                                <text id="svgBagOsm" x="90" y="144" text-anchor="middle" font-size="9" font-weight="500" fill="#475569" class="num">~779 mOsm/L</text>
+
+                                <!-- จุกเสียบสายน้ำเกลือด้านล่าง -->
+                                <rect x="64" y="222" width="16" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+                                <rect x="61" y="242" width="22" height="8" rx="2" fill="#0ea5e9" />
+                                <rect x="100" y="222" width="16" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+                                <rect x="97" y="242" width="22" height="8" rx="2" fill="#14b8a6" />
+                            </svg>
+                        </div>
+
+                        <!-- คำอธิบายสี (Legend) -->
+                        <div class="w-full space-y-1 mt-2 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center gap-1.5 text-slate-600">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-sky-200 border border-sky-400 inline-block"></span>
+                                    น้ำเกลือเดิมคงเหลือ
+                                </span>
+                                <span id="legendBaseVol" class="font-bold num text-slate-700">889 mL</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center gap-1.5 text-slate-600">
+                                    <span id="legendAddDot" class="w-2.5 h-2.5 rounded-sm bg-teal-500 inline-block"></span>
+                                    <span id="legendAddLabel">50% Glucose ที่เติม</span>
+                                </span>
+                                <span id="legendAddVol" class="font-bold num text-teal-700">111 mL</span>
+                            </div>
+                            <div id="legendWithdrawRow" class="flex items-center justify-between">
+                                <span class="flex items-center gap-1.5 text-slate-600">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-rose-200 border border-rose-400 inline-block"></span>
+                                    ดูดทิ้งก่อนผสม
+                                </span>
+                                <span id="legendWithdrawVol" class="font-bold num text-rose-600">111 mL</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ข้างขวด: กล่องฉลากยา 3 บรรทัด + วิธีเตรียมย่อ (7 cols) -->
+                    <div class="md:col-span-7 flex flex-col justify-between gap-3">
+                        <!-- กล่องสร้างฉลากยาติดขวดสารน้ำ 3 บรรทัด -->
+                        <div class="rounded-xl bg-amber-50/70 border-2 border-amber-300/90 p-3.5 space-y-2.5 flex-grow flex flex-col justify-between">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-tag text-amber-600"></i>
+                                    <span class="font-bold text-xs sm:text-sm text-slate-800">ฉลากติดขวด (กดคัดลอกทีละบรรทัดได้)</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <label for="ivRateInput" class="text-xs font-semibold text-slate-600">Rate:</label>
+                                    <div class="relative w-20">
+                                        <input type="number" id="ivRateInput" value="20" min="1" max="1000" oninput="calculate()"
+                                            class="num w-full rounded-lg border border-amber-300 bg-white px-2 py-1 pr-8 text-xs font-bold text-slate-800 focus:border-amber-500 focus:outline-none">
+                                        <span class="absolute right-1.5 top-1 text-[10px] font-semibold text-slate-400">mL/h</span>
+                                    </div>
+                                    <button type="button" onclick="copyLabelText()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition shrink-0" title="คัดลอกทั้ง 3 บรรทัด">
+                                        <i class="fa-regular fa-copy mr-1"></i>ทั้งหมด
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 3 บรรทัด แยกปุ่ม Copy ทีละบรรทัด -->
+                            <div class="space-y-1.5">
+                                <!-- บรรทัดที่ 1 -->
+                                <div class="flex items-center justify-between gap-2 bg-white rounded-lg border border-slate-200 px-2.5 py-2 shadow-sm">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-4 h-4 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center shrink-0 num">1</span>
+                                        <span id="labelLine1" class="text-xs sm:text-sm font-bold text-sky-950 truncate select-all">10%D-NSS 1000 mL IV rate 20 mL/hr</span>
+                                    </div>
+                                    <button type="button" onclick="copySingleLine('labelLine1', 1)" class="shrink-0 px-2 py-1 rounded-md bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 text-xs font-semibold transition" title="คัดลอกบรรทัดที่ 1">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+
+                                <!-- บรรทัดที่ 2 -->
+                                <div class="flex items-center justify-between gap-2 bg-white rounded-lg border border-slate-200 px-2.5 py-2 shadow-sm">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-4 h-4 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center shrink-0 num">2</span>
+                                        <span id="labelLine2" class="text-xs sm:text-sm text-slate-800 break-words select-all">ผสมจาก: 5%D-NSS (เหลือ 889 mL) + 50% Glucose 111 mL (3 ขวด)</span>
+                                    </div>
+                                    <button type="button" onclick="copySingleLine('labelLine2', 2)" class="shrink-0 px-2 py-1 rounded-md bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 text-xs font-semibold transition" title="คัดลอกบรรทัดที่ 2">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+
+                                <!-- บรรทัดที่ 3 -->
+                                <div class="flex items-center justify-between gap-2 bg-white rounded-lg border border-slate-200 px-2.5 py-2 shadow-sm">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-4 h-4 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center shrink-0 num">3</span>
+                                        <span id="labelLine3" class="text-xs sm:text-sm font-bold text-emerald-700 break-words select-all">ความแรงใหม่ 10%D (~779 mOsm/L) ให้ทาง Peripheral Line ได้</span>
+                                    </div>
+                                    <button type="button" onclick="copySingleLine('labelLine3', 3)" class="shrink-0 px-2 py-1 rounded-md bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 text-xs font-semibold transition" title="คัดลอกบรรทัดที่ 3">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- คำอธิบายสั้นๆ เป็นข้อๆ -->
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-1.5 text-xs sm:text-sm text-slate-700" id="plainSteps">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- แถบแจ้งเตือน Osmolarity & NaCl แบบกระชับ -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                    <div id="osmBadge" class="font-semibold"></div>
+                    <div id="naclBadge" class="text-slate-600 font-medium"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- คำเตือนความปลอดภัย -->
+        <p class="text-center text-xs text-slate-400 px-2">
+            * ตัวเลขปริมาตรปัดเป็นจำนวนเต็มเพื่อความสะดวกในการใช้ Syringe ดูดจริง &bull; โปรดตรวจสอบซ้ำ (Double-Check) ก่อนบริหารยาผู้ป่วยทุกครั้ง
+        </p>
+    </main>
+
+    <!-- Modal: จัดการรายการน้ำเกลือ รพ. (รองรับ Copy-Paste จาก Google Sheets) -->
+    <div id="sheetModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 bg-slate-800 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-hospital text-sky-400"></i>
+                    รายการน้ำเกลือของโรงพยาบาล (Hospital IV Fluids)
+                </h3>
+                <button onclick="closeSheetModal()" class="text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-sm">
+                <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 text-xs text-sky-900 space-y-1">
+                    <p class="font-bold"><i class="fa-solid fa-circle-info mr-1"></i> วิธีนำข้อมูลจาก Google Sheet ของคุณมาใส่:</p>
+                    <p>สามารถ Copy ตารางจาก Google Sheet แล้วนำมาวางในช่องด้านล่างได้เลย (รูปแบบ: <code>ชื่อน้ำเกลือ, %Dextrose, %NaCl, ปริมาตร(mL)</code>) หรือแก้ไขรายการด้านล่าง (ระบบจะข้ามแถวหัวตารางให้อัตโนมัติ)</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">รายการน้ำเกลือ (1 บรรทัด = 1 รายการ)</label>
+                    <textarea id="fluidListEditor" rows="8" class="w-full rounded-xl border border-slate-300 p-3 font-mono text-xs focus:border-sky-500 focus:outline-none leading-relaxed"></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1">ตัวอย่าง: <code>5%D-NSS 1000 mL, 5, 0.9, 1000</code> (คั่นด้วยจุลภาค , หรือ Tab จาก Excel/Sheets)</p>
+                    <p id="modalErrorMsg" class="hidden mt-2 text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                <button type="button" onclick="resetDefaultFluids()" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition">
+                    คืนค่าเริ่มต้น
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeSheetModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition">
+                        ยกเลิก
+                    </button>
+                    <button type="button" onclick="saveFluidList()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition">
+                        บันทึกและใช้งาน
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg">
+        คัดลอกข้อมูลเรียบร้อยแล้ว
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. รายการน้ำเกลือมาตรฐาน รพ. (แก้ไข/เพิ่มจาก Google Sheet ได้)
+        // ==========================================
+        const DEFAULT_HOSPITAL_FLUIDS = [
+            { name: '5%D-NSS 1000 mL', dex: 5, nacl: 0.9, vol: 1000 },
+            { name: '5%D-NSS 500 mL', dex: 5, nacl: 0.9, vol: 500 },
+            { name: '5%D-N/2 1000 mL', dex: 5, nacl: 0.45, vol: 1000 },
+            { name: '5%D-N/2 500 mL', dex: 5, nacl: 0.45, vol: 500 },
+            { name: '5%D-N/3 500 mL', dex: 5, nacl: 0.3, vol: 500 },
+            { name: '5%D-N/4 500 mL', dex: 5, nacl: 0.225, vol: 500 },
+            { name: '5%D-N/5 500 mL', dex: 5, nacl: 0.18, vol: 500 },
+            { name: '5%D-W 1000 mL', dex: 5, nacl: 0, vol: 1000 },
+            { name: '5%D-W 500 mL', dex: 5, nacl: 0, vol: 500 },
+            { name: '10%D-W 1000 mL', dex: 10, nacl: 0, vol: 1000 },
+            { name: '10%D-W 500 mL', dex: 10, nacl: 0, vol: 500 },
+            { name: '0.9% NSS 1000 mL', dex: 0, nacl: 0.9, vol: 1000 },
+            { name: '0.9% NSS 500 mL', dex: 0, nacl: 0.9, vol: 500 },
+            { name: '0.45% NSS (N/2) 1000 mL', dex: 0, nacl: 0.45, vol: 1000 },
+            { name: 'Sterile Water (SWI) 1000 mL', dex: 0, nacl: 0, vol: 1000 }
+        ];
+
+        // สารเข้มข้นที่มี: 50% Glucose ขนาด 50 mL
+        const STOCK_CONC = 50; // 50%
+        const STOCK_VIAL_VOL = 50; // 50 mL per vial/ampoule
+
+        let hospitalFluids = [];
+        let state = {
+            selectedIndex: 0,
+            targetDex: 10,
+            method: 'replace', // 'replace' | 'addon'
+            lastResult: null
+        };
+
+        // ==========================================
+        // 2. เริ่มต้นระบบ
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFluidsFromStorage();
+            renderFluidDropdown();
+            updateMethodButtons();
+            setTarget(10);
+        });
+
+        function loadFluidsFromStorage() {
+            const saved = localStorage.getItem('hosp_iv_fluids_v1');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        hospitalFluids = parsed;
+                        return;
+                    }
+                } catch (e) {
+                    // fallback to default
+                }
+            }
+            hospitalFluids = [...DEFAULT_HOSPITAL_FLUIDS];
+        }
+
+        function renderFluidDropdown() {
+            const select = document.getElementById('hospitalFluidSelect');
+            select.innerHTML = hospitalFluids.map((f, idx) => `
+                <option value="${idx}">${escapeHtml(f.name)}</option>
+            `).join('');
+            if (state.selectedIndex >= hospitalFluids.length) {
+                state.selectedIndex = 0;
+            }
+            select.value = state.selectedIndex;
+            updateFluidMeta();
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function onFluidSelect() {
+            state.selectedIndex = parseInt(document.getElementById('hospitalFluidSelect').value, 10) || 0;
+            updateFluidMeta();
+            calculate();
+        }
+
+        function updateFluidMeta() {
+            const f = hospitalFluids[state.selectedIndex];
+            if (!f) return;
+            document.getElementById('selectedFluidMeta').innerHTML = `
+                <span class="px-2 py-0.5 rounded bg-slate-100 font-medium">น้ำตาลเดิม: <strong class="num text-slate-700">${f.dex}%</strong></span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 font-medium">เกลือเดิม: <strong class="num text-slate-700">${f.nacl}% NaCl</strong></span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 font-medium">ขนาดบรรจุ: <strong class="num text-slate-700">${f.vol.toLocaleString()} mL</strong></span>
+            `;
+        }
+
+        function setTarget(val) {
+            state.targetDex = val;
+            document.getElementById('customTargetInput').value = val;
+
+            document.querySelectorAll('.target-btn').forEach(btn => {
+                if (parseFloat(btn.dataset.val) === val) {
+                    btn.className = 'target-btn py-2.5 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-800 font-bold text-sm num transition';
+                } else {
+                    btn.className = 'target-btn py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 hover:border-sky-300 font-bold text-sm num transition';
+                }
+            });
+            calculate();
+        }
+
+        function onCustomTargetInput() {
+            const rawVal = document.getElementById('customTargetInput').value;
+            const val = parseFloat(rawVal);
+            document.querySelectorAll('.target-btn').forEach(btn => {
+                if (!isNaN(val) && parseFloat(btn.dataset.val) === val) {
+                    btn.className = 'target-btn py-2.5 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-800 font-bold text-sm num transition';
+                } else {
+                    btn.className = 'target-btn py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 hover:border-sky-300 font-bold text-sm num transition';
+                }
+            });
+            state.targetDex = rawVal === '' ? NaN : val;
+            calculate();
+        }
+
+        function setMethod(m) {
+            state.method = m;
+            updateMethodButtons();
+            calculate();
+        }
+
+        function updateMethodButtons() {
+            const btnR = document.getElementById('btnReplace');
+            const btnA = document.getElementById('btnAddon');
+            if (state.method === 'replace') {
+                btnR.className = 'p-3 rounded-xl border-2 border-sky-600 bg-sky-50/70 text-left transition';
+                btnA.className = 'p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition';
+            } else {
+                btnA.className = 'p-3 rounded-xl border-2 border-teal-600 bg-teal-50/70 text-left transition';
+                btnR.className = 'p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition';
+            }
+        }
+
+        // ==========================================
+        // 3. Helper สำหรับชื่อสารน้ำและฉลากยาที่ถูกต้องตามจริง
+        // ==========================================
+        function formatNum(val, decimals = 1) {
+            return String(Number(val.toFixed(decimals)));
+        }
+
+        function getFluidShortName(name) {
+            return String(name).replace(/\s*\d+(?:\.\d+)?\s*mL$/i, '').trim() || name;
+        }
+
+        function formatNaclOrderSuffix(nacl) {
+            if (nacl <= 0.005) return '-W';
+            if (Math.abs(nacl - 0.9) <= 0.015) return '-NSS';
+            if (Math.abs(nacl - 0.45) <= 0.015) return '-N/2';
+            if (Math.abs(nacl - 0.3) <= 0.01) return '-N/3';
+            if (Math.abs(nacl - 0.225) <= 0.01) return '-N/4';
+            if (Math.abs(nacl - 0.18) <= 0.01) return '-N/5';
+            return ` (${formatNum(nacl, 2)}% NaCl)`;
+        }
+
+        function formatOrderFluidName(dexStr, baseFluid, finalNacl, isDilution, additiveNacl) {
+            // ถ้าเจือจางด้วยสารน้ำต่างชนิดเกลือ (เช่น 5%D-NSS + SWI) ให้คำนวณชื่อเกลือตามความเข้มข้นสุทธิจริง
+            if (isDilution && Math.abs(additiveNacl - baseFluid.nacl) > 0.01) {
+                return `${dexStr}%D${formatNaclOrderSuffix(finalNacl)}`;
+            }
+
+            // กรณีเพิ่มความเข้มข้นด้วย 50% Glucose หรือเจือจางด้วยชนิดเกลือเดิม: คงชื่อน้ำเกลือเดิมตาม Order แพทย์
+            const baseShort = getFluidShortName(baseFluid.name);
+            if (/^\s*\d+(?:\.\d+)?\s*%\s*D/i.test(baseShort)) {
+                return baseShort.replace(/^\s*\d+(?:\.\d+)?\s*%\s*D\s*/i, `${dexStr}%D`);
+            }
+            return `${dexStr}%D${formatNaclOrderSuffix(baseFluid.nacl)}`;
+        }
+
+        function formatVialsText(ml) {
+            const fullVials = Math.floor(ml / STOCK_VIAL_VOL);
+            const remMl = ml % STOCK_VIAL_VOL;
+            if (fullVials === 0) {
+                return `50% Glucose (${STOCK_VIAL_VOL} mL) = ดูด ${remMl} mL (ไม่ถึง 1 ขวด)`;
+            } else if (remMl === 0) {
+                return `50% Glucose (${STOCK_VIAL_VOL} mL) = ${fullVials} ขวดเต็มพอดี`;
+            } else {
+                return `50% Glucose (${STOCK_VIAL_VOL} mL) = ${fullVials} ขวด + ดูดเพิ่ม ${remMl} mL`;
+            }
+        }
+
+        // ==========================================
+        // 4. คำนวณหลัก
+        // ==========================================
+        function calculate() {
+            const fluid = hospitalFluids[state.selectedIndex];
+            if (!fluid) return;
+
+            const c1 = fluid.dex;
+            const c3 = state.targetDex;
+            const vol = fluid.vol;
+
+            const errorBox = document.getElementById('errorBox');
+            const resultSection = document.getElementById('resultSection');
+            const diluentBox = document.getElementById('diluentSelectorBox');
+            const diluentAutoWarning = document.getElementById('diluentAutoWarning');
+
+            if (isNaN(c3) || c3 <= 0 || c3 === c1) {
+                diluentBox.classList.add('hidden');
+                errorBox.classList.remove('hidden');
+                resultSection.classList.add('hidden');
+                state.lastResult = null;
+                document.getElementById('errorText').textContent = c3 === c1
+                    ? `ความเข้มข้นเป้าหมาย (${c3}%) เท่ากับน้ำเกลือตั้งต้นอยู่แล้ว ไม่จำเป็นต้องผสมเพิ่ม`
+                    : `กรุณาระบุความเข้มข้นเป้าหมาย (% Dextrose) ให้มากกว่า 0%`;
+                return;
+            }
+            if (c3 >= STOCK_CONC) {
+                diluentBox.classList.add('hidden');
+                errorBox.classList.remove('hidden');
+                resultSection.classList.add('hidden');
+                state.lastResult = null;
+                document.getElementById('errorText').textContent = `ความเข้มข้นเป้าหมายต้องน้อยกว่า ${STOCK_CONC}%`;
+                return;
+            }
+
+            // ตรวจสอบว่าเป็นการ "เพิ่มความเข้มข้น" (c3 > c1) หรือ "เจือจาง/ลดความเข้มข้น" (c3 < c1)
+            const isDilution = c3 < c1;
+            let c2 = STOCK_CONC;
+            let additiveName = '50% Glucose';
+            let additiveNacl = 0;
+
+            if (isDilution) {
+                diluentBox.classList.remove('hidden');
+                c2 = 0; // สารเจือจางไม่มีน้ำตาล (0% Dextrose)
+                const diluentChoice = document.getElementById('diluentSelect').value;
+                if (diluentChoice === 'auto') {
+                    additiveNacl = fluid.nacl;
+                    if (Math.abs(fluid.nacl - 0.9) <= 0.005) {
+                        additiveName = '0.9% NSS';
+                        diluentAutoWarning.classList.add('hidden');
+                    } else if (Math.abs(fluid.nacl - 0.45) <= 0.005) {
+                        additiveName = '0.45% NSS (N/2)';
+                        diluentAutoWarning.classList.add('hidden');
+                    } else if (fluid.nacl <= 0.005) {
+                        additiveName = 'Sterile Water (SWI)';
+                        diluentAutoWarning.classList.add('hidden');
+                    } else {
+                        additiveName = `${fluid.nacl}% NaCl`;
+                        diluentAutoWarning.classList.remove('hidden');
+                        document.getElementById('diluentAutoWarningText').textContent =
+                            `สารน้ำตั้งต้นมี NaCl ${fluid.nacl}% ซึ่งอาจไม่มีขวดสารเจือจาง 0% Dextrose ความเข้มข้นนี้สำเร็จรูปใน รพ. แนะนำให้เลือกใช้ 0.9% NSS, 0.45% NSS (N/2) หรือ SWI จากตัวเลือกด้านบนแทน`;
+                    }
+                } else {
+                    diluentAutoWarning.classList.add('hidden');
+                    const [dName, dNacl] = diluentChoice.split('|');
+                    additiveName = dName;
+                    additiveNacl = parseFloat(dNacl) || 0;
+                }
+            } else {
+                diluentBox.classList.add('hidden');
+                diluentAutoWarning.classList.add('hidden');
+            }
+
+            let exactAdd = 0;
+            let addMl = 0;
+            let withdrawMl = 0;
+            let finalVol = 0;
+            let actualDex = 0;
+            let remainingBase = 0;
+
+            if (state.method === 'replace') {
+                // วิธีที่ 1: ดูดออกก่อนเติม
+                exactAdd = vol * (c3 - c1) / (c2 - c1);
+                addMl = Math.round(exactAdd);
+                withdrawMl = addMl;
+                remainingBase = vol - withdrawMl;
+                finalVol = vol;
+                actualDex = ((remainingBase * c1) + (addMl * c2)) / finalVol;
+            } else {
+                // วิธีที่ 2: เติมเลยไม่ดูดออก
+                exactAdd = vol * (c3 - c1) / (c2 - c3);
+                addMl = Math.round(exactAdd);
+                withdrawMl = 0;
+                remainingBase = vol;
+                finalVol = vol + addMl;
+                actualDex = ((remainingBase * c1) + (addMl * c2)) / finalVol;
+            }
+
+            if (addMl <= 0) {
+                errorBox.classList.remove('hidden');
+                resultSection.classList.add('hidden');
+                state.lastResult = null;
+                document.getElementById('errorText').textContent =
+                    `ความต่างระหว่าง ${c1}% กับ ${c3}% ในขนาด ${vol} mL คำนวณได้เพียง ${exactAdd.toFixed(2)} mL (ปัดเป็น 0 mL) จึงไม่ต้องผสมเพิ่ม`;
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+
+            // คำนวณ NaCl สุทธิ & Osmolarity
+            const totalNaclGrams = ((remainingBase * fluid.nacl) + (addMl * additiveNacl)) / 100;
+            const finalNacl = (totalNaclGrams / finalVol) * 100;
+            const naclOsm = ((finalNacl * 10) / 58.44) * 2000;
+            const totalOsm = Math.round((actualDex * 50.5) + naclOsm);
+
+            const baseShortName = getFluidShortName(fluid.name);
+
+            // แจ้งเตือนความจุขวดเมื่อใช้วิธีเติมเลยไม่ดูดออกแล้วปริมาตรเพิ่มมาก
+            const addonWarningEl = document.getElementById('addonCapacityWarning');
+            const addonWarningTextEl = document.getElementById('addonCapacityWarningText');
+            const addedRatio = addMl / vol;
+            if (state.method === 'addon' && addedRatio > 0.15) {
+                addonWarningEl.classList.remove('hidden');
+                if (addedRatio > 0.35) {
+                    addonWarningEl.className = 'rounded-xl border border-rose-300 bg-rose-50 text-rose-800 p-3 text-xs font-semibold flex items-start gap-2.5';
+                    addonWarningTextEl.textContent = `คำเตือนความจุขวด: การเติมเพิ่ม ${addMl.toLocaleString()} mL ลงในขวด ${vol.toLocaleString()} mL จะทำให้ปริมาตรรวมเพิ่มเป็น ${finalVol.toLocaleString()} mL (+${Math.round(addedRatio * 100)}%) ซึ่งเกินความจุขวดปกติ แนะนำให้เปลี่ยนเป็น "วิธีที่ 1: ดูดออกก่อนเติม" หรือถ่ายใส่ถุงขนาดใหญ่กว่า`;
+                } else {
+                    addonWarningEl.className = 'rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 text-xs font-semibold flex items-start gap-2.5';
+                    addonWarningTextEl.textContent = `ข้อควรระวังความจุขวด: ต้องเติมเพิ่ม ${addMl.toLocaleString()} mL (+${Math.round(addedRatio * 100)}% ของขวด) กรุณาตรวจสอบว่าขวด/ถุงมีพื้นที่ว่างเพียงพอสำหรับปริมาตรรวม ${finalVol.toLocaleString()} mL หรือเปลี่ยนเป็น "วิธีที่ 1: ดูดออกก่อนเติม"`;
+                }
+            } else {
+                addonWarningEl.classList.add('hidden');
+            }
+
+            // อัปเดตกล่องตัวเลขหลัก
+            const boxWithdraw = document.getElementById('boxWithdraw');
+            const addStepPrefix = state.method === 'replace' ? 'ขั้นที่ 2' : 'ขั้นที่ 1';
+            if (state.method === 'replace') {
+                boxWithdraw.classList.remove('opacity-40');
+                document.getElementById('resWithdraw').textContent = withdrawMl.toLocaleString();
+                document.getElementById('resWithdrawSub').textContent = `ดูด ${baseShortName} ทิ้งก่อน`;
+            } else {
+                boxWithdraw.classList.add('opacity-40');
+                document.getElementById('resWithdraw').textContent = '0';
+                document.getElementById('resWithdrawSub').textContent = 'ไม่ต้องดูดน้ำเกลือทิ้ง';
+            }
+
+            document.getElementById('boxAddTitle').textContent = `${addStepPrefix}: เติม ${additiveName}`;
+            document.getElementById('resAdd').textContent = addMl.toLocaleString();
+
+            const resVialsEl = document.getElementById('resVials');
+            const vialsText = !isDilution
+                ? formatVialsText(addMl)
+                : `ใช้สารเจือจาง 0% Dextrose (${additiveName})`;
+            resVialsEl.textContent = vialsText;
+            resVialsEl.className = !isDilution
+                ? 'text-[11px] font-bold text-teal-800 mt-1 bg-teal-100/80 rounded-md py-0.5 px-1.5 inline-block'
+                : 'text-[11px] font-bold text-indigo-800 mt-1 bg-indigo-100/80 rounded-md py-0.5 px-1.5 inline-block';
+
+            document.getElementById('resFinalVol').textContent = finalVol.toLocaleString();
+
+            const naclLabel = finalNacl > 0.005 ? ` (NaCl สุทธิ ${formatNum(finalNacl, 2)}%)` : ' (ไม่มีเกลือ)';
+            const finalNameText = `${formatNum(actualDex, 2)}% Glucose${naclLabel}`;
+            document.getElementById('resFinalName').textContent = finalNameText;
+
+            // อัปเดตภาพจำลองถุงสารน้ำ (ให้ sum ของ baseH + addH = maxBagHeight เสมอ)
+            const maxBagHeight = 184;
+            const bottomY = 218;
+            let addH = Math.max(6, (addMl / finalVol) * maxBagHeight);
+            if (addH > maxBagHeight - 6) addH = maxBagHeight - 6;
+            const baseH = maxBagHeight - addH;
+
+            const svgBase = document.getElementById('svgBaseFluid');
+            const svgAdd = document.getElementById('svgAddedFluid');
+
+            svgBase.setAttribute('y', bottomY - baseH);
+            svgBase.setAttribute('height', baseH);
+
+            svgAdd.setAttribute('y', bottomY - baseH - addH);
+            svgAdd.setAttribute('height', addH);
+            svgAdd.setAttribute('fill', isDilution ? '#818cf8' : '#14b8a6');
+
+            const dexNumStr = formatNum(actualDex, 1);
+            const targetOrderName = formatOrderFluidName(dexNumStr, fluid, finalNacl, isDilution, additiveNacl);
+            document.getElementById('svgBagTitle').textContent = targetOrderName;
+            document.getElementById('svgBagVol').textContent = `${finalVol.toLocaleString()} mL`;
+            document.getElementById('svgBagOsm').textContent = `~${totalOsm.toLocaleString()} mOsm/L`;
+
+            document.getElementById('legendBaseVol').textContent = `${remainingBase.toLocaleString()} mL`;
+            document.getElementById('legendAddLabel').textContent = `${additiveName} ที่เติม`;
+            document.getElementById('legendAddDot').className = `w-2.5 h-2.5 rounded-sm inline-block ${isDilution ? 'bg-indigo-400' : 'bg-teal-500'}`;
+            document.getElementById('legendAddVol').textContent = `${addMl.toLocaleString()} mL`;
+            document.getElementById('legendAddVol').className = `font-bold num ${isDilution ? 'text-indigo-700' : 'text-teal-700'}`;
+
+            const legendWithdrawRow = document.getElementById('legendWithdrawRow');
+            if (state.method === 'replace') {
+                legendWithdrawRow.classList.remove('hidden');
+                document.getElementById('legendWithdrawVol').textContent = `${withdrawMl.toLocaleString()} mL`;
+            } else {
+                legendWithdrawRow.classList.add('hidden');
+            }
+
+            // คำอธิบายวิธีทำภาษาคนเข้าใจง่าย
+            const plainSteps = document.getElementById('plainSteps');
+            const vialsCount = Math.ceil(addMl / STOCK_VIAL_VOL);
+            const addDetailText = !isDilution
+                ? `<strong class="text-teal-700 num">${addMl.toLocaleString()} mL</strong> (เปิดใช้ <strong>${vialsCount} ขวด</strong>)`
+                : `<strong class="text-indigo-700 num">${addMl.toLocaleString()} mL</strong>`;
+
+            if (state.method === 'replace') {
+                plainSteps.innerHTML = `
+                    <p><strong>1.</strong> หยิบ <strong>${escapeHtml(fluid.name)}</strong> แล้วใช้ Syringe ดูดน้ำเกลือทิ้งไป <strong class="text-rose-600 num">${withdrawMl.toLocaleString()} mL</strong></p>
+                    <p><strong>2.</strong> ดูด <strong>${escapeHtml(additiveName)}</strong> ปริมาณ ${addDetailText} ฉีดเติมลงในขวดน้ำเกลือ</p>
+                    <p><strong>3.</strong> พลิกขวดเบาๆ ให้เข้ากัน จะได้น้ำเกลือปริมาตร <strong class="num">${finalVol.toLocaleString()} mL</strong> ความเข้มข้นจริง <strong class="text-sky-700 num">${formatNum(actualDex, 2)}%</strong></p>
+                `;
+            } else {
+                plainSteps.innerHTML = `
+                    <p><strong>1.</strong> หยิบ <strong>${escapeHtml(fluid.name)}</strong> (ไม่ต้องดูดน้ำเกลือออก)</p>
+                    <p><strong>2.</strong> ดูด <strong>${escapeHtml(additiveName)}</strong> ปริมาณ ${addDetailText} ฉีดเติมลงในขวดโดยตรง</p>
+                    <p><strong>3.</strong> พลิกขวดเบาๆ ให้เข้ากัน จะได้ปริมาตรรวมใหม่ <strong class="num">${finalVol.toLocaleString()} mL</strong> ความเข้มข้นจริง <strong class="text-sky-700 num">${formatNum(actualDex, 2)}%</strong></p>
+                `;
+            }
+
+            // เกณฑ์เส้นเลือด: Osmolarity > 900 mOsm/L หรือ %Dextrose > 12.5% แนะนำ Central Line
+            const needCentralLine = totalOsm > 900 || actualDex > 12.5;
+            const centralReasons = [];
+            if (totalOsm > 900) centralReasons.push('>900 mOsm/L');
+            if (actualDex > 12.5) centralReasons.push('>12.5% Dextrose');
+            const reasonText = centralReasons.join(' และ ');
+
+            const osmBadge = document.getElementById('osmBadge');
+            if (needCentralLine) {
+                osmBadge.innerHTML = `<span class="text-rose-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Osmolarity ~${totalOsm.toLocaleString()} mOsm/L (${reasonText} แนะนำให้ทาง Central Line)</span>`;
+            } else {
+                osmBadge.innerHTML = `<span class="text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i> Osmolarity ~${totalOsm.toLocaleString()} mOsm/L (ให้ทางเส้นเลือดดำส่วนปลายได้)</span>`;
+            }
+
+            // อัปเดต NaCl Badge
+            const naclBadge = document.getElementById('naclBadge');
+            if (fluid.nacl <= 0.005 && finalNacl <= 0.005) {
+                naclBadge.textContent = 'NaCl: 0% (ปราศจากเกลือ)';
+            } else {
+                naclBadge.textContent = `NaCl: ${fluid.nacl}% → สุทธิ ${formatNum(finalNacl, 2)}%`;
+            }
+
+            // อัปเดตฉลากยา 3 บรรทัดอัตโนมัติ
+            const rawRate = parseFloat(document.getElementById('ivRateInput').value);
+            const rateVal = (!isNaN(rawRate) && rawRate > 0) ? rawRate : '__';
+            const additiveLabelPart = !isDilution
+                ? `50% Glucose ${addMl} mL (${vialsCount} ขวด)`
+                : `${additiveName} ${addMl} mL`;
+
+            document.getElementById('labelLine1').textContent = `${targetOrderName} ${finalVol} mL IV rate ${rateVal} mL/hr`;
+            if (state.method === 'replace') {
+                document.getElementById('labelLine2').textContent = `ผสมจาก: ${baseShortName} (เหลือ ${remainingBase} mL) + ${additiveLabelPart}`;
+            } else {
+                document.getElementById('labelLine2').textContent = `ผสมจาก: ${baseShortName} ${remainingBase} mL + ${additiveLabelPart}`;
+            }
+
+            const labelLine3 = document.getElementById('labelLine3');
+            if (needCentralLine) {
+                labelLine3.className = 'text-xs sm:text-sm font-bold text-rose-600 break-words select-all';
+                labelLine3.textContent = `ความแรงใหม่ ${dexNumStr}%D (~${totalOsm} mOsm/L) ให้ทาง Central Line`;
+            } else {
+                labelLine3.className = 'text-xs sm:text-sm font-bold text-emerald-700 break-words select-all';
+                labelLine3.textContent = `ความแรงใหม่ ${dexNumStr}%D (~${totalOsm} mOsm/L) ให้ทาง Peripheral Line ได้`;
+            }
+
+            // เก็บผลลัพธ์ล่าสุดสำหรับ copyResult()
+            state.lastResult = {
+                fluidName: fluid.name,
+                finalName: finalNameText,
+                method: state.method,
+                withdrawMl,
+                additiveName,
+                addMl,
+                vialsText,
+                finalVol,
+                totalOsm
+            };
+        }
+
+        // ==========================================
+        // 5. จัดการ Modal รายการน้ำเกลือ รพ. (Import จาก Google Sheet)
+        // ==========================================
+        function openSheetModal() {
+            const editor = document.getElementById('fluidListEditor');
+            editor.value = hospitalFluids.map(f => `${f.name}, ${f.dex}, ${f.nacl}, ${f.vol}`).join('\n');
+            document.getElementById('modalErrorMsg').classList.add('hidden');
+            document.getElementById('sheetModal').classList.remove('hidden');
+        }
+
+        function closeSheetModal() {
+            document.getElementById('sheetModal').classList.add('hidden');
+        }
+
+        function resetDefaultFluids() {
+            // แสดงค่าเริ่มต้นในช่องแก้ไขก่อน ยังไม่เขียนทับ localStorage จนกว่าผู้ใช้จะกด "บันทึกและใช้งาน"
+            const editor = document.getElementById('fluidListEditor');
+            editor.value = DEFAULT_HOSPITAL_FLUIDS.map(f => `${f.name}, ${f.dex}, ${f.nacl}, ${f.vol}`).join('\n');
+            document.getElementById('modalErrorMsg').classList.add('hidden');
+            showToast('โหลดค่าเริ่มต้นลงในช่องแก้ไขแล้ว (กดบันทึกเพื่อใช้งาน)');
+        }
+
+        function saveFluidList() {
+            const raw = document.getElementById('fluidListEditor').value.trim();
+            const lines = raw.split('\n');
+            const parsed = [];
+            const modalErr = document.getElementById('modalErrorMsg');
+
+            for (const line of lines) {
+                if (!line.trim()) continue;
+                const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+                if (parts.length < 2) continue;
+
+                const name = parts[0].trim();
+                const dexStr = parts[1].trim().replace(/%/g, '');
+                const naclStr = parts.length >= 3 ? parts[2].trim().replace(/%/g, '') : '0';
+                const volStr = parts.length >= 4 ? parts[3].trim().replace(/\s*mL$/i, '').replace(/,/g, '') : '1000';
+
+                // ข้ามแถวหัวตาราง (เช่น ชื่อน้ำเกลือ, %Dextrose, ...)
+                const dex = dexStr === '' ? NaN : Number(dexStr);
+                const nacl = naclStr === '' ? 0 : Number(naclStr);
+                const vol = volStr === '' ? 1000 : Number(volStr);
+
+                if (!name || !Number.isFinite(dex) || !Number.isFinite(nacl) || !Number.isFinite(vol)) {
+                    continue;
+                }
+                if (dex < 0 || dex >= STOCK_CONC || nacl < 0 || vol <= 0) {
+                    continue;
+                }
+                parsed.push({ name, dex, nacl, vol });
+            }
+
+            if (parsed.length === 0) {
+                modalErr.textContent = 'ไม่พบรายการน้ำเกลือที่ถูกต้อง กรุณาตรวจสอบรูปแบบ: ชื่อน้ำเกลือ, %Dextrose (0-49), %NaCl, ปริมาตร(mL > 0)';
+                modalErr.classList.remove('hidden');
+                return;
+            }
+
+            modalErr.classList.add('hidden');
+            hospitalFluids = parsed;
+            localStorage.setItem('hosp_iv_fluids_v1', JSON.stringify(hospitalFluids));
+            state.selectedIndex = 0;
+            renderFluidDropdown();
+            calculate();
+            closeSheetModal();
+            showToast(`บันทึกรายการน้ำเกลือ รพ. เรียบร้อย (${parsed.length} รายการ)`);
+        }
+
+        // ==========================================
+        // 6. คัดลอกผลลัพธ์
+        // ==========================================
+        function copyToClipboard(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).catch(() => copyToClipboardFallback(text));
+            } else {
+                copyToClipboardFallback(text);
+            }
+        }
+
+        function copyToClipboardFallback(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        }
+
+        function copySingleLine(elementId, lineNumber) {
+            const text = document.getElementById(elementId).textContent.trim();
+            copyToClipboard(text);
+            showToast(`คัดลอกบรรทัดที่ ${lineNumber} แล้ว: "${text}"`);
+        }
+
+        function copyLabelText() {
+            const l1 = document.getElementById('labelLine1').textContent.trim();
+            const l2 = document.getElementById('labelLine2').textContent.trim();
+            const l3 = document.getElementById('labelLine3').textContent.trim();
+
+            const labelStr = [l1, l2, l3].join('\n');
+            copyToClipboard(labelStr);
+            showToast('คัดลอกข้อความฉลากยาทั้ง 3 บรรทัดเรียบร้อยแล้ว');
+        }
+
+        function copyResult() {
+            const r = state.lastResult;
+            if (!r) return;
+
+            const text = [
+                `วิธีผสมสารน้ำ: ${r.fluidName} → ${r.finalName}`,
+                r.method === 'replace' ? `1. ดูดน้ำเกลือทิ้ง: ${r.withdrawMl.toLocaleString()} mL` : `1. ไม่ต้องดูดน้ำเกลือทิ้ง`,
+                `2. เติม ${r.additiveName}: ${r.addMl.toLocaleString()} mL (${r.vialsText})`,
+                `3. ปริมาตรสุทธิ: ${r.finalVol.toLocaleString()} mL (~${r.totalOsm.toLocaleString()} mOsm/L)`
+            ].join('\n');
+
+            copyToClipboard(text);
+            showToast('คัดลอกวิธีเตรียมเรียบร้อยแล้ว');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('translate-y-16', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-16', 'opacity-0'), 2500);
+        }
+    </script>
+</body>
+</html>
